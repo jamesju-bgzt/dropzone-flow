@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #f0f0f0; color: #111; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
+
+.page { padding: 40px 48px 80px; max-width: 1100px; margin: 0 auto; }
+.top-label { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #999; margin-bottom: 12px; }
+.page-title { text-align: center; font-size: 30px; font-weight: 700; margin-bottom: 8px; }
+.page-sub { text-align: center; font-size: 14px; color: #999; margin-bottom: 40px; }
+
+.flow-card { background: #fff; border: 2px solid #111; margin-bottom: 2px; display: flex; flex-direction: column; }
+.flow-photo { border-bottom: 2px solid #111; width: 100%; }
+
+.drop-zone {
+  width: 100%; min-height: 280px;
+  background: #f7f7f7; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  cursor: pointer; position: relative; transition: background 0.2s; overflow: hidden;
+}
+.drop-zone + .drop-zone { border-top: 2px solid #111; }
+.drop-zone:hover { background: #efefef; }
+.drop-zone.dragover { background: #fffbe6; outline: 2px dashed #111; }
+.drop-zone img { width: 100%; height: auto; display: none; position: relative; }
+.drop-zone.has-img { min-height: unset; }
+.drop-zone.has-img img { display: block; }
+.drop-zone.has-img .placeholder { display: none; }
+.placeholder { display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.placeholder .icon { font-size: 32px; opacity: 0.2; }
+.placeholder .txt { font-size: 12px; color: #bbb; text-align: center; line-height: 1.6; }
+.del-btn { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.92); border: 1px solid #ddd; color: #888; font-size: 11px; border-radius: 4px; padding: 3px 8px; cursor: pointer; display: none; z-index: 3; }
+.drop-zone.has-img:hover .del-btn { display: block; }
+
+.flow-content { padding: 28px 32px; display: flex; flex-direction: column; }
+.flow-header { display: flex; align-items: center; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid #e8e8e8; margin-bottom: 20px; }
+.step-badge { background: #111; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; padding: 4px 12px; border-radius: 20px; white-space: nowrap; }
+.flow-title { font-size: 20px; font-weight: 700; }
+.flow-text { font-size: 13px; color: #444; line-height: 1.9; outline: none; min-height: 120px; white-space: pre-wrap; word-break: keep-all; border: 1px dashed transparent; border-radius: 6px; padding: 8px; transition: border-color 0.2s; cursor: text; }
+.flow-text:hover { border-color: #ddd; }
+.flow-text:focus { border-color: #111; background: #fafafa; }
+
+.flow-arrow { text-align: center; padding: 6px 0; font-size: 22px; color: #ccc; }
+
+.accordion-btn { display: flex; align-items: center; gap: 8px; background: #f5f5f5; border: none; border-top: 2px solid #111; padding: 12px 16px; font-size: 13px; font-weight: 700; color: #111; cursor: pointer; width: 100%; transition: background 0.15s; }
+.accordion-btn:hover { background: #e8e8e8; }
+.accordion-btn .arr { margin-left: auto; font-size: 11px; }
+
+.modal-overlay { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.6); align-items: flex-start; justify-content: center; padding-top: 40px; }
+.modal-overlay.show { display: flex; }
+.modal-box { background: #f0f0f0; width: 92vw; max-width: 1200px; max-height: 85vh; overflow-y: auto; border: 2px solid #111; }
+.modal-header { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 2px solid #111; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+.modal-header-title { font-size: 14px; font-weight: 700; }
+.modal-close { background: #111; color: #fff; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.modal-close:hover { background: #333; }
+.modal-body { padding: 24px 28px; }
+
+.mini-section-label { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #aaa; margin-bottom: 12px; }
+.mini-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-bottom: 2px; }
+.mini-card { background: #fff; border: 1.5px solid #111; overflow: hidden; position: relative; }
+.mini-drop { width: 100%; aspect-ratio: 4/3; background: #f5f5f5; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; overflow: hidden; transition: background 0.2s; }
+.mini-drop:hover { background: #ececec; }
+.mini-drop.dragover { background: #fffbe6; outline: 2px dashed #111; }
+.mini-drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+.mini-drop.has-img img { display: block; }
+.mini-drop.has-img .mini-ph { display: none; }
+.mini-del { position: absolute; top: 6px; right: 6px; background: rgba(255,255,255,0.9); border: 1px solid #ddd; color: #888; font-size: 10px; border-radius: 4px; padding: 2px 6px; cursor: pointer; display: none; z-index: 3; }
+.mini-drop.has-img:hover .mini-del { display: block; }
+.mini-ph { font-size: 10px; color: #ccc; text-align: center; line-height: 1.5; padding: 8px; pointer-events: none; }
+.mini-step-num { position: absolute; top: 6px; left: 6px; background: rgba(255,255,255,0.92); border: 1px solid #111; border-radius: 20px; padding: 2px 8px; font-size: 9px; font-weight: 700; color: #111; z-index: 2; pointer-events: none; }
+.mini-desc { padding: 10px 12px; border-top: 1.5px solid #111; }
+.mini-desc .mt { font-size: 12px; font-weight: 700; color: #111; }
+.mini-desc .ms { font-size: 10px; color: #888; margin-top: 3px; line-height: 1.5; }
+.mini-mb { display: inline-block; margin-top: 6px; border: 1px solid #111; border-radius: 4px; padding: 2px 8px; font-size: 10px; font-weight: 700; color: #111; }
+.mini-route-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 12px 0 2px; }
+.mini-route-tag { padding: 8px 12px; font-size: 10px; font-weight: 700; color: #555; background: #e0e0e0; border: 1.5px solid #111; }
+.mini-fork { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.mini-fork-col { display: flex; flex-direction: column; gap: 2px; }
+.mini-fork-col .mini-card { flex: 1; display: flex; flex-direction: column; }
+.mini-fork-col .mini-drop { flex-shrink: 0; }
+.mini-fork-col .mini-desc { flex: 1; }
+.mini-no-photo { width: 100%; aspect-ratio: 4/3; background: #f0f0f0; display: flex; align-items: center; justify-content: center; }
+.mini-no-photo span { font-size: 10px; color: #ccc; }
+
+.toolbar { display: none; position: fixed; z-index: 999; background: #111; border-radius: 8px; padding: 4px 6px; gap: 4px; align-items: center; box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
+.toolbar.show { display: flex; }
+.tb-btn { background: none; border: none; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 10px; border-radius: 5px; }
+.tb-btn:hover { background: #333; }
+.tb-divider { width: 1px; height: 16px; background: #444; margin: 0 2px; }
+</style>
+</head>
+<body>
+
+<div class="toolbar" id="toolbar">
+  <button class="tb-btn" onclick="applyBold()"><b>B</b> 굵게</button>
+  <div class="tb-divider"></div>
+  <button class="tb-btn" onclick="applyNormal()">Normal</button>
+</div>
+
+<div class="modal-overlay" id="flowModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-header-title">🗺 고객 도착 — 방문 동선 플로우</span>
+      <button class="modal-close" onclick="closeModal()">✕ 닫기</button>
+    </div>
+    <div class="modal-body">
+      <div class="mini-section-label">공통 동선</div>
+      <div class="mini-board">
+        <div class="mini-card"><span class="mini-step-num">STEP 01</span><div class="mini-drop" data-mid="m1"><img alt=""><button class="mini-del" onclick="clearImg(event,'m1',true)">✕</button><div class="mini-ph">건물 입구<br>클릭 또는 드래그</div></div><div class="mini-desc"><div class="mt">건물 입구</div><div class="ms">EM Tower 정문 · 자동문 통과 후 직진</div></div></div>
+        <div class="mini-card"><span class="mini-step-num">STEP 02</span><div class="mini-drop" data-mid="m2"><img alt=""><button class="mini-del" onclick="clearImg(event,'m2',true)">✕</button><div class="mini-ph">로비 복도<br>클릭 또는 드래그</div></div><div class="mini-desc"><div class="mt">로비 복도 진입</div><div class="ms">복도 직진</div></div></div>
+        <div class="mini-card"><span class="mini-step-num">STEP 03</span><div class="mini-drop" data-mid="m3"><img alt=""><button class="mini-del" onclick="clearImg(event,'m3',true)">✕</button><div class="mini-ph">층수 안내판<br>클릭 또는 드래그</div></div><div class="mini-desc"><div class="mt">층수 안내 인포 확인</div><div class="ms">엘리베이터 옆 안내판</div><span class="mini-mb">2F ⚡ 번개장터 드롭존</span></div></div>
+      </div>
+      <div class="mini-route-bar">
+        <div class="mini-route-tag">🛗 엘리베이터 루트</div>
+        <div class="mini-route-tag">🪜 계단 루트</div>
+      </div>
+      <div class="mini-fork">
+        <div class="mini-fork-col">
+          <div class="mini-card"><span class="mini-step-num">STEP 04</span><div class="mini-drop" data-mid="m4"><img alt=""><button class="mini-del" onclick="clearImg(event,'m4',true)">✕</button><div class="mini-ph">엘리베이터<br>클릭 또는 드래그</div></div><div class="mini-desc"><div class="mt">엘리베이터 탑승</div><div class="ms">로비 우측 엘리베이터</div></div></div>
+          <div class="mini-card"><span class="mini-step-num">STEP 05</span><div class="mini-drop" data-mid="m5"><img alt=""><button class="mini-del" onclick="clearImg(event,'m5',true)">✕</button><div class="mini-ph">버튼 패널<br>클릭 또는 드래그</div></div><div class="mini-desc"><div class="mt">2층 버튼 누르기</div><div class="ms">패널에서 '2' 선택</div><span class="mini-mb">⚡ 드롭존 → 2F</span></div></div>
+          <div class="mini-card"><span class="mini-step-num">STEP 06</span><div class="mini-drop" data-mid="m6"><img alt=""><button class="mini-del" onclick="clearImg(event,'m6',true)">✕</button><div class="mini-ph">2층 방화문<br>클릭 또는 드래그</div></div><div class="mini-desc"><div class="mt">2층 하차</div><div class="ms">방화문 POP 확인 후 우측</div><span class="mini-mb">⚡ 드롭존 →</span></div></div>
+        </div>
+        <div class="mini-fork-col">
+          <div class="mini-card"><span class="mini-step-num">STEP 04</span><div class="mini-drop" data-mid="m7"><img alt=""><button class="mini-del" onclick="clearImg(event,'m7',true)">✕</button><div class="mini-ph">계단<br>클릭 또는 드래그</div></div><div class="mini-desc"><div class="mt">계단 이동</div><div class="ms">로비 내 계단 이용</div></div></div>
+          <div class="mini-card"><span class="mini-step-num">STEP 05</span><div class="mini-drop" data-mid="m8"><img alt=""><button class="mini-del" onclick="clearImg(event,'m8',true)">✕</button><div class="mini-ph">계단 옆 POP<br>클릭 또는 드래그</div></div><div class="mini-desc"><div class="mt">계단 옆 POP 확인</div><div class="ms">대형 POP 스탠드</div><span class="mini-mb">↖ ⚡ 드롭존</span></div></div>
+          <div class="mini-card"><span class="mini-step-num">STEP 06</span><div class="mini-drop" data-mid="m9"><img alt=""><button class="mini-del" onclick="clearImg(event,'m9',true)">✕</button><div class="mini-ph">2층 도착<br>클릭 또는 드래그</div></div><div class="mini-desc"><div class="mt">2층 도착</div><div class="ms">드롭존 방향으로 이동</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+  <div class="top-label">OPERATION FLOW · DROP ZONE · EM TOWER 2F</div>
+  <div class="page-title">번개장터 드롭존 — 전체 운영 플로우</div>
+  <div class="page-sub">사전 준비부터 내부 이동 및 입고까지</div>
+
+  <!-- STEP 1 -->
+  <div class="flow-card">
+    <div class="flow-photo">
+      <div class="drop-zone" data-id="1">
+        <img alt=""><button class="del-btn" onclick="clearImg(event,'1',false)">✕ 삭제</button>
+        <div class="placeholder"><div class="icon">📱</div><div class="txt">유저 신청 단계 이미지<br>클릭 또는 드래그</div></div>
+      </div>
+    </div>
+    <div class="flow-content">
+      <div class="flow-header"><span class="step-badge">STEP 01</span><span class="flow-title">유저 신청 단계</span></div>
+      <div class="flow-text" contenteditable="true">[운영시간]
+- 11:00 ~ 17:00 (총 6시간 운영)
+- 주말 및 공휴일 제외, 별도 점심시간 없이 연속 운영
+- 변경된 운영 시간 중에서 점심 시간을 활용한 이용 가능성이 가장 높을 것으로 예상되며, 점심 시간을 설정하더라도 그대로 유저가 방문할 가능성이 높고, VCO 인원이 부재할 경우 센터 내 대안이 존재하지 않음
+
+[참고 사항]
+- 예약 없이 방문하거나, 퀵&amp;택배를 이용해 바로 센터로 보내는 케이스 발생할 것으로 예상
+- 예외 케이스가 발생하더라도 유저 경험 상 다시 반송할 수 없으므로 현재와 동일한 프로세스로 송장번호 조회를 통해 매칭하거나, 퀵 기사를 통해 발송한 유저와 확인하는 작업 필요
+
+[지면 변경]
+- 자율 방문으로 할 경우 별도 지면 추가 및 개발 공수는 없으며, 현재 프로세스 내에서 지면에 안내 문구 및 장소 등에 대해서만 변경 필요
+1번: 직접 방문해서 전달하기 → 서울 성수역 인근 번개장터에 방문해 상품을 직접 전달할 수 있어요.
+3번: 매장 위치 BGZT Collection → 번개장터 성수센터 (상세 주소)</div>
+    </div>
+  </div>
+  <div class="flow-arrow">↓</div>
+
+  <!-- STEP 2 -->
+  <div class="flow-card">
+    <div class="flow-photo">
+      <div class="drop-zone" data-id="2">
+        <img alt=""><button class="del-btn" onclick="clearImg(event,'2',false)">✕ 삭제</button>
+        <div class="placeholder"><div class="icon">🔔</div><div class="txt">고객 도착 및 응대 이미지<br>클릭 또는 드래그</div></div>
+      </div>
+    </div>
+    <div class="flow-content">
+      <div class="flow-header"><span class="step-badge">STEP 02</span><span class="flow-title">고객 도착 및 응대</span></div>
+      <div class="flow-text" contenteditable="true">[유저 방문 시 호출 방식]
+- 드랍존 데스크 전용 벨 설치 (담당자 호출)
+- 2층 센터 출입 전용 벨을 활용할 경우 외부인이 출입하는 리스크를 감안하여 드랍존 전용 벨을 데스크에 별도 설치하는 방향으로 고려
+
+[담당자 응대 준비]
+- VCO 담당 인력 정/부를 배정하여 운영 시간 내 차질 없도록 2층 복도에서 응대
+- 드랍존 전용 데스크 설치 필요 (안내문이 들어간 POP 등)
+- 전용 노트북 및 검수 스캔 핸드폰 상시 대기
+- 접수 데스크 주변 환경 정돈 및 대기</div>
+    </div>
+  </div>
+
+  <div style="border:2px solid #111;border-top:none;margin-bottom:2px;">
+    <button class="accordion-btn" onclick="openModal()" style="border-top:none;">
+      <span>🗺 고객 도착 — 방문 동선 플로우 보기</span>
+      <span class="arr">↗</span>
+    </button>
+  </div>
+  <div class="flow-arrow">↓</div>
+
+  <!-- STEP 3 : 이미지 2장 -->
+  <div class="flow-card">
+    <div class="flow-photo">
+      <div class="drop-zone" data-id="3">
+        <img alt=""><button class="del-btn" onclick="clearImg(event,'3',false)">✕ 삭제</button>
+        <div class="placeholder"><div class="icon">📦</div><div class="txt">접수 이미지 1<br>클릭 또는 드래그</div></div>
+      </div>
+      <div class="drop-zone" data-id="3b">
+        <img alt=""><button class="del-btn" onclick="clearImg(event,'3b',false)">✕ 삭제</button>
+        <div class="placeholder"><div class="icon">📦</div><div class="txt">접수 이미지 2<br>클릭 또는 드래그</div></div>
+      </div>
+    </div>
+    <div class="flow-content">
+      <div class="flow-header"><span class="step-badge">STEP 03</span><span class="flow-title">접수 및 배송 완료 처리</span></div>
+      <div class="flow-text" contenteditable="true">[케어 번호 스캔 및 케어번호 출력]
+- 유저 방문시 신청 지면에 있는 QR 코드 화면 랜딩 요청
+- QR 코드 센싱 → QR 코드 출력 → 부착 후 고객 유의사항 안내 → 검수센터 내부로 이동
+- 장비 장애(스캔 불가) 시 케어번호 수동으로 기입 출력 가능
+
+[시스템 및 장비]
+- 케어번호 출력 가능한 장비 컬렉션측에 수령 요망</div>
+    </div>
+  </div>
+  <div class="flow-arrow">↓</div>
+
+  <!-- STEP 4 -->
+  <div class="flow-card">
+    <div class="flow-photo">
+      <div class="drop-zone" data-id="4">
+        <img alt=""><button class="del-btn" onclick="clearImg(event,'4',false)">✕ 삭제</button>
+        <div class="placeholder"><div class="icon">🚚</div><div class="txt">입고 및 내부 이동 이미지<br>클릭 또는 드래그</div></div>
+      </div>
+    </div>
+    <div class="flow-content">
+      <div class="flow-header"><span class="step-badge">STEP 04</span><span class="flow-title">입고 및 내부 이동</span></div>
+      <div class="flow-text" contenteditable="true">[물류팀 전달 및 이동]
+- 방식: 리스크 방지를 위해 접수 즉시 이동 또는 정해진 시간 단위로 인계
+- 안전 장치: 이동 중 파손 및 외부 노출 방지를 위해 전용 이동 카트 및 리빙박스 필수 활용
+
+[최종 입고 처리]
+- 주체: 물류팀(검수센터) 담당자
+- 액션: 케어번호 최종 바코드 스캔 → 내부 시스템상 '입고 완료' 상태로 전환 및 검수 대기열 진입</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var fileInput = document.createElement('input');
+fileInput.type = 'file';
+fileInput.accept = 'image/*';
+var activeId = null;
+var isMini = false;
+
+function getZone(id, mini) {
+  return mini
+    ? document.querySelector('.mini-drop[data-mid="' + id + '"]')
+    : document.querySelector('.drop-zone[data-id="' + id + '"]');
+}
+
+function loadToZone(zone, file) {
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    zone.querySelector('img').src = e.target.result;
+    zone.classList.add('has-img');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImg(e, id, mini) {
+  e.stopPropagation();
+  var zone = getZone(id, mini);
+  if (!zone) return;
+  zone.querySelector('img').src = '';
+  zone.classList.remove('has-img');
+}
+
+function openModal() { document.getElementById('flowModal').classList.add('show'); }
+function closeModal() { document.getElementById('flowModal').classList.remove('show'); }
+
+function applyBold() { document.execCommand('bold', false, null); document.getElementById('toolbar').classList.remove('show'); }
+function applyNormal() { document.execCommand('removeFormat', false, null); document.getElementById('toolbar').classList.remove('show'); }
+
+document.getElementById('flowModal').addEventListener('click', function(e) {
+  if (e.target === document.getElementById('flowModal')) closeModal();
+});
+
+function bindZone(zone, id, mini) {
+  zone.addEventListener('click', function() {
+    activeId = id; isMini = mini; fileInput.value = ''; fileInput.click();
+  });
+  zone.addEventListener('dragover', function(e) { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', function() { zone.classList.remove('dragover'); });
+  zone.addEventListener('drop', function(e) {
+    e.preventDefault(); zone.classList.remove('dragover');
+    var file = e.dataTransfer.files[0];
+    if (file && file.type.indexOf('image/') === 0) loadToZone(zone, file);
+  });
+}
+
+document.querySelectorAll('.drop-zone[data-id]').forEach(function(zone) {
+  bindZone(zone, zone.dataset.id, false);
+});
+document.querySelectorAll('.mini-drop[data-mid]').forEach(function(zone) {
+  bindZone(zone, zone.dataset.mid, true);
+});
+
+fileInput.addEventListener('change', function() {
+  if (!fileInput.files[0] || !activeId) return;
+  var zone = getZone(activeId, isMini);
+  if (zone) loadToZone(zone, fileInput.files[0]);
+  activeId = null;
+});
+
+document.addEventListener('mouseup', function() {
+  var sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.toString().trim()) { document.getElementById('toolbar').classList.remove('show'); return; }
+  var el = sel.anchorNode ? (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode) : null;
+  var inside = false;
+  while (el) { if (el.classList && el.classList.contains('flow-text')) { inside = true; break; } el = el.parentElement; }
+  if (!inside) { document.getElementById('toolbar').classList.remove('show'); return; }
+  var rect = sel.getRangeAt(0).getBoundingClientRect();
+  var tb = document.getElementById('toolbar');
+  tb.style.left = (rect.left + rect.width / 2 - 60 + window.scrollX) + 'px';
+  tb.style.top = (rect.top - 44 + window.scrollY) + 'px';
+  tb.classList.add('show');
+});
+document.addEventListener('mousedown', function(e) {
+  if (!document.getElementById('toolbar').contains(e.target)) document.getElementById('toolbar').classList.remove('show');
+});
+</script>
+</body>
+</html>
